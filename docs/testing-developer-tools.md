@@ -1,6 +1,6 @@
 # Developer Tools: manual acceptance tests
 
-This release implements the difficulty 1–3 tools from the roadmap. Entries rated 4–5 or 3–4 are deferred: executable JavaScript/HTML, plugins and Boop script compatibility, saved tool chains, ICU regex compatibility, JWT signing/verification, QR reading, PHP runtime tools, code generation, and external app integrations.
+This release implements the difficulty 1–3 tools from the roadmap, plus JWT signing and verification. Other higher-difficulty features remain outside this release: executable JavaScript/HTML, plugins and Boop script compatibility, saved tool chains, ICU regex compatibility, QR reading, PHP runtime tools, code generation, and external app integrations.
 
 For everyday transformations, select text and press **Cmd/Ctrl+B**, find an action, and press **Enter** to apply it immediately. The [Quick tools test guide](testing-quick-tools.md) covers this shorter workflow, its 115 actions, repeat shortcuts, and selection behavior. The full panel below remains available for options and previews.
 
@@ -15,17 +15,18 @@ Use Node 24 (`nvm use` reads the repository's `.nvmrc`). Install dependencies wi
 5. Review Output. Running a tool does not modify the note.
 6. Choose **Replace selection / block**, **Insert new block**, **Copy**, or **Save text**. Image tools also offer **Save image**.
 
-Assign shortcuts to any tool in Settings → Key Bindings. **Repeat last developer tool** opens and runs the last tool on the new selection/block with its last options from this session. Results still require an explicit apply action. After restarting, the remembered tool opens with default options.
+Assign shortcuts to any tool in Settings → Key Bindings. **Repeat last developer tool** opens and runs the last tool on the new selection/block with its last options from this session. Results still require an explicit apply action. JWT signing and verification reopen without running and require the key to be entered again. After restarting, the remembered tool opens with default options.
 
 ## Detailed tool cases
 
 Each guide contains copyable examples and expected output. The tables cover every registered command, including the variants grouped into families.
 
-There are **142 tools** in the full panel. You can paste a Tool ID from a table (for example, `json-sort-keys`) into the panel's search field to find the exact tool.
+There are **144 tools** in the full panel. You can paste a Tool ID from a table (for example, `json-sort-keys`) into the panel's search field to find the exact tool.
 
 - [Text, encodings, hashes, generators and small utilities](testing-tools-text.md)
 - [JSON, YAML, CSV, markup, code, dates, colors and structured conversions](testing-tools-data.md)
 - [JWT, regex, diff, previews, cron, QR, images and certificates](testing-tools-inspect.md)
+- [JWT signing, verification, claims, and key handling](testing-jwt-tools.md)
 
 Use the following checklist for the shared editor workflow. Record failures with the tool name, input, options, operating system, and actual versus expected output. Use disposable sample data in reports.
 
@@ -65,7 +66,7 @@ Use the following checklist for the shared editor workflow. Record failures with
 - [ ] Input including options is limited to 2 MB per run; output to 8 MB. Oversized requests produce errors. At most 100 selected ranges are accepted.
 - [ ] Previews run without scripts, navigation, forms, or remote resource loading. Follow the hostile HTML example in the inspector guide.
 - [ ] With multiple results, the visual preview is labeled as showing the first result; all textual results appear in Output and can be applied together.
-- [ ] JWT output clearly says **UNVERIFIED**. Certificate inspection makes no claim that a certificate is trusted.
+- [ ] Decode JWT output clearly says **UNVERIFIED**. Verify JWT reports signature validity separately from claim checks; expired tokens must not show an overall valid result. Certificate inspection makes no claim that a certificate is trusted.
 
 ## Finding tools and working with files
 
@@ -73,7 +74,7 @@ Use the following checklist for the shared editor workflow. Record failures with
 - [ ] On desktop, Cmd/Ctrl+A selects the focused tool input's text, and Undo/Redo edit that field without changing the underlying note.
 - [ ] Favorite a tool, filter Favorites only, close/reopen, then restart the app. The favorite remains.
 - [ ] Recently used tools rise in the list. Valid JSON, URLs, Base64, timestamps, JWTs, colors, image data URLs, and PEM certificates suggest relevant tools without executing them.
-- [ ] Repeat last tool uses the new note input, not an old input. Last options survive closing the panel within the session.
+- [ ] Repeat last tool uses the new note input, not an old input. Non-sensitive options survive closing the panel within the session; JWT keys never do. Repeating a JWT signing/verification tool waits for a new key and an explicit Run.
 - [ ] Paste reads clipboard text only when pressed. Copy copies output only when pressed.
 - [ ] Load a UTF-8 text file. Its contents appear in Input without changing the note.
 - [ ] Load SVG into SVG conversion tools as text. Load a raster image into **Image ↔ Base64 / data URL** and verify preview, Base64/data URL/CSS output, and image download.
@@ -81,7 +82,7 @@ Use the following checklist for the shared editor workflow. Record failures with
 - [ ] Test a narrow window and both light/dark themes. Options, input/output, preview, errors, and actions remain usable.
 - [ ] Run tools with the network disconnected. All transformations use bundled local code. Existing Heynote features such as currency-rate updates retain their own behavior.
 
-Tool preferences persist only favorite/recent/last tool IDs. Tool input, output, and option values are not saved in those preferences. Explicitly applying output to a note uses Heynote's normal persistent note storage.
+Tool preferences persist only favorite/recent/last tool IDs. Tool input, output, and option values are not saved in those preferences. Sensitive options such as JWT keys are excluded from in-memory repeat options as well. Explicitly applying output to a note uses Heynote's normal persistent note storage.
 
 ## Automated validation
 
@@ -92,6 +93,7 @@ npx vue-tsc --noEmit
 npm run webapp:build
 npx playwright test tests/playwright/developer-tools.spec.js --project=chromium --workers=2
 npx playwright test tests/playwright/quick-tools.spec.js --project=chromium --workers=2
+npx playwright test tests/playwright/jwt-tools.spec.js --project=chromium --workers=1
 npx playwright test tests/playwright/developer-tools-e2e.spec.js --project=electron --workers=1
 ```
 
@@ -103,10 +105,10 @@ Checked on macOS with Node 24.13.0 and installed Google Chrome:
 
 | Check | Result |
 | --- | --- |
-| Full Vitest suite | 169 tests passed across 9 files |
-| Browser integration and keyboard regressions | 27 tests passed serially: 13 quick-tools, 9 full developer-tools, and 5 custom key binding tests |
-| Production Electron integration | Passed, using a temporary notes library; includes worker loading, previews, native Undo/Select All, insertion, Cmd+B application, selection retention, and the four new formatters |
-| Real worker checks | All 138 original tools executed successfully in Chrome; the four additional formatters passed in production Electron workers |
+| Full Vitest suite | 225 tests passed across 11 files |
+| Browser integration and keyboard regressions | 36 cases passed: 9 JWT, 13 quick-tools, 9 full developer-tools, and 5 custom key binding tests. The combined serial run passed 35; the remaining case passed its focused rerun after an ambiguous Output option label was renamed Output format. |
+| Production Electron integration | Passed, using a temporary notes library; includes worker loading, previews, native Undo/Select All, insertion, Cmd+B application, selection retention, the four new formatters, and signing/verification of all 13 JWT algorithms with independent Node crypto checks |
+| Real worker checks | All 138 original tools executed successfully in Chrome; the four additional formatters and both JWT tools passed in production Electron workers |
 | Type checking | Passed |
 | Web and desktop Vite production builds | Passed |
 

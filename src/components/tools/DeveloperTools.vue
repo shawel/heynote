@@ -20,6 +20,7 @@ let job = null
 let generation = 0
 const selectedId = ref(toolMap.has(store.selectedId) ? store.selectedId : tools[0]?.id)
 const selected = computed(() => toolMap.get(selectedId.value))
+const hasSensitiveOptions = computed(() => selected.value?.options?.some(option => option.sensitive))
 const multiple = computed(() => (store.snapshot?.inputs.length || 0) > 1)
 const suggestions = computed(() => suggestedTools(input.value))
 const filtered = computed(() => {
@@ -35,7 +36,16 @@ const srcdoc = computed(() => `<!doctype html><html><head><meta http-equiv="Cont
 
 function cancel() { generation++; job?.cancel(); job = null; busy.value = false }
 function invalidate() { cancel(); results.value = []; status.value = ''; error.value = '' }
-watch(selectedId, () => { invalidate(); options.value = defaultOptions(selected.value) }, { immediate: true })
+function clearSensitiveOptions(tool = selected.value) {
+    for (const option of tool?.options || []) {
+        if (option.sensitive) options.value[option.key] = ''
+    }
+}
+watch(selectedId, (_, previousId) => {
+    invalidate()
+    clearSensitiveOptions(toolMap.get(previousId))
+    options.value = defaultOptions(selected.value)
+}, { immediate: true })
 watch(input, invalidate)
 watch(options, invalidate, { deep: true })
 error.value = store.error
@@ -106,12 +116,13 @@ function keydown(event) {
     }
 }
 onMounted(async () => {
-    if (store.autoRun) options.value = { ...options.value, ...store.lastOptions }
+    if (store.restoreLastOptions) options.value = { ...options.value, ...store.lastOptions }
     await nextTick()
     dialog.value.querySelector('input')?.focus()
     if (store.autoRun) run()
+    else if (store.restoreLastOptions && hasSensitiveOptions.value) status.value = 'Enter the key again, then run the tool.'
 })
-onBeforeUnmount(cancel)
+onBeforeUnmount(() => { cancel(); clearSensitiveOptions() })
 </script>
 
 <template>
@@ -136,13 +147,15 @@ onBeforeUnmount(cancel)
                     <div class="tool-options" v-if="selected.options?.length">
                         <label v-for="option in selected.options" :key="option.key">
                             <span>{{ option.label }}</span>
-                            <select v-if="option.type === 'select'" v-model="options[option.key]"><option v-for="choice in option.choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option></select>
-                            <textarea v-else-if="option.type === 'textarea'" v-model="options[option.key]" rows="2" spellcheck="false" />
-                            <input v-else-if="option.type === 'checkbox'" type="checkbox" v-model="options[option.key]">
-                            <input v-else-if="option.type === 'number'" type="number" v-model.number="options[option.key]" :min="option.min" :max="option.max">
-                            <input v-else type="text" v-model="options[option.key]" spellcheck="false">
+                            <select v-if="option.type === 'select'" v-model="options[option.key]" :aria-label="option.label" :aria-describedby="option.description ? `tool-option-help-${option.key}` : undefined"><option v-for="choice in option.choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option></select>
+                            <textarea v-else-if="option.type === 'textarea'" v-model="options[option.key]" :rows="option.sensitive ? 4 : 2" spellcheck="false" autocomplete="off" :aria-label="option.label" :aria-describedby="option.description ? `tool-option-help-${option.key}` : undefined" />
+                            <input v-else-if="option.type === 'checkbox'" type="checkbox" v-model="options[option.key]" :aria-label="option.label" :aria-describedby="option.description ? `tool-option-help-${option.key}` : undefined">
+                            <input v-else-if="option.type === 'number'" type="number" v-model.number="options[option.key]" :min="option.min" :max="option.max" :aria-label="option.label" :aria-describedby="option.description ? `tool-option-help-${option.key}` : undefined">
+                            <input v-else type="text" v-model="options[option.key]" spellcheck="false" :autocomplete="option.sensitive ? 'off' : undefined" :aria-label="option.label" :aria-describedby="option.description ? `tool-option-help-${option.key}` : undefined">
+                            <small v-if="option.description" :id="`tool-option-help-${option.key}`">{{ option.description }}</small>
                         </label>
                     </div>
+                    <p v-if="hasSensitiveOptions" class="sensitive-options-note">Keys are not saved or reused. Closing this dialog or switching tools clears the key field.</p>
                     <div class="io-grid">
                         <div class="io-column"><div class="io-label"><label for="tool-input">Input</label><span v-if="multiple">{{ store.snapshot.inputs.length }} ranges · processed separately</span><div v-else><button @click="paste">Paste</button><label class="file-button">Load file<input type="file" @change="readFile" aria-label="Load input file"></label></div></div><textarea id="tool-input" v-model="input" :readonly="multiple" spellcheck="false" placeholder="Paste input here…" /></div>
                         <div class="io-column"><div class="io-label"><label for="tool-output">Output</label><span>{{ output.length.toLocaleString() }} characters</span></div><textarea id="tool-output" :value="output" readonly spellcheck="false" placeholder="Run the tool to see its output" /></div>
@@ -269,8 +282,10 @@ onBeforeUnmount(cancel)
             font-size: 19px
         p
             margin: 0
-    .tool-heading p, .status
+    .tool-heading p, .status, .sensitive-options-note, .tool-options small
         color: var(--tool-muted)
+    .sensitive-options-note, .tool-options small
+        font-size: 11px
     .tool-options
         display: flex
         flex-wrap: wrap

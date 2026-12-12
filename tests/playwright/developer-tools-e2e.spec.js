@@ -3,10 +3,11 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { constants, createHmac, generateKeyPairSync, verify as nodeVerify } from 'node:crypto'
 import { HeynotePage } from './test-utils.js'
 import { UNDO_EVENT, SELECT_ALL_EVENT } from '../../src/common/constants.js'
 
-test('desktop full and quick tools use production workers, keyboard shortcuts, and native undo', { tag: '@e2e' }, async () => {
+test('desktop full, quick, and JWT tools use production workers and native editing', { tag: '@e2e' }, async () => {
     test.setTimeout(90000)
     const build = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build'], { encoding: 'utf8', env: process.env })
     expect(build.status, build.stderr).toBe(0)
@@ -74,6 +75,51 @@ test('desktop full and quick tools use production workers, keyboard shortcuts, a
             await note.executeCommand('quick:format')
             await expect(quick).toBeHidden({ timeout: 20000 })
             await expect.poll(() => note.getBlockContent(0)).toBe(output)
+        }
+
+        // Compare signatures from Electron's WebCrypto with independent Node
+        // crypto for every advertised algorithm, using disposable fixture keys.
+        const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
+        const pairs = {
+            ES256: generateKeyPairSync('ec', { namedCurve: 'prime256v1' }),
+            ES384: generateKeyPairSync('ec', { namedCurve: 'secp384r1' }),
+            ES512: generateKeyPairSync('ec', { namedCurve: 'secp521r1' }),
+            EdDSA: generateKeyPairSync('ed25519'),
+        }
+        const secret = '0123456789abcdef'.repeat(4)
+        const claims = { sub: 'desktop-fixture', exp: Date.parse('2030-01-01T01:00:00Z') / 1000 }
+        for (const algorithm of ['HS256', 'HS384', 'HS512', 'RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512', 'ES256', 'ES384', 'ES512', 'EdDSA']) {
+            const symmetric = algorithm.startsWith('HS')
+            const pair = pairs[algorithm] || rsa
+            await note.executeCommand('tool:jwt-sign')
+            await page.getByLabel('Algorithm', { exact: true }).selectOption(algorithm)
+            await page.getByLabel('Key format', { exact: true }).selectOption(symmetric ? 'text' : 'pem')
+            await page.getByLabel('Secret / key', { exact: true }).fill(symmetric ? secret : pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString())
+            await input.fill(JSON.stringify(claims))
+            await page.getByRole('button', { name: 'Run ·' }).click()
+            await expect(page.getByRole('status')).toContainText('Result ready', { timeout: 20000 })
+            const token = await page.getByLabel('Output', { exact: true }).inputValue()
+            const [header, payload, signature] = token.split('.')
+            const signed = Buffer.from(`${header}.${payload}`)
+            const hash = algorithm === 'EdDSA' ? null : `sha${algorithm.slice(2)}`
+            if (symmetric) expect(signature, algorithm).toBe(createHmac(hash, secret).update(signed).digest('base64url'))
+            else {
+                const key = algorithm.startsWith('PS') ? { key: pair.publicKey, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: constants.RSA_PSS_SALTLEN_DIGEST }
+                    : algorithm.startsWith('ES') ? { key: pair.publicKey, dsaEncoding: 'ieee-p1363' } : pair.publicKey
+                expect(nodeVerify(hash, signed, key, Buffer.from(signature, 'base64url')), algorithm).toBe(true)
+            }
+            await page.getByRole('button', { name: 'Close developer tools' }).click()
+            await note.executeCommand('tool:jwt-verify')
+            await page.getByLabel('Algorithm', { exact: true }).selectOption(algorithm)
+            await page.getByLabel('Key format', { exact: true }).selectOption(symmetric ? 'text' : 'pem')
+            await page.getByLabel('Secret / key', { exact: true }).fill(symmetric ? secret : pair.publicKey.export({ type: 'spki', format: 'pem' }).toString())
+            await input.fill(token)
+            await page.getByLabel('Verification time (ISO 8601, blank = now)', { exact: true }).fill('2030-01-01T00:00:00Z')
+            await page.getByRole('button', { name: 'Run ·' }).click()
+            await expect(page.getByRole('status')).toContainText('Result ready', { timeout: 20000 })
+            expect(JSON.parse(await page.getByLabel('Output', { exact: true }).inputValue()), algorithm).toMatchObject({ valid: true, signature: { valid: true }, claims: { valid: true } })
+            if (algorithm === 'RS256') await page.screenshot({ path: '/private/tmp/heynote-jwt-tools-desktop.png' })
+            await page.getByRole('button', { name: 'Close developer tools' }).click()
         }
     } finally {
         await app?.close()

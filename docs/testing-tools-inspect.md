@@ -11,6 +11,8 @@ Open Developer Tools from Heynote, select the tool, enter the sample input and o
 | Tool | Input and options | Expected result |
 | --- | --- | --- |
 | Decode JWT (`jwt-decode`) | `eyJhbGciOiJub25lIn0.eyJzdWIiOiJkZW1vIiwiZXhwIjowfQ.` | Header algorithm `none`, payload subject `demo`, expiration `1970-01-01T00:00:00.000Z`, and a prominent `UNVERIFIED` statement. No claim that the signature or identity is valid. A token with five parts must fail. |
+| Sign JWT (`jwt-sign`) | JSON payload plus an explicit algorithm and local secret/private key | Compact signed token; no note change until explicitly applied. Follow the [JWT signing and verification guide](testing-jwt-tools.md) for copyable fixtures, algorithms, and key formats. |
+| Verify JWT (`jwt-verify`) | Compact token, expected algorithm, local secret/public key, and optional expected claims | Report separates signature validity from claim validity. A correctly signed expired token has a valid signature but fails overall validation. Follow the [JWT guide](testing-jwt-tools.md) for negative cases and key clearing checks. |
 | Test regular expression (`regex-test`) | Input `Hello 123`; pattern `(?<word>\w+)`; flags `gu` | Two matches at indices 0 and 6, with positional and named groups, and highlighted text. Pattern `(` must report an error. Input `😀a`, pattern `(?:)`, flags `gu` must finish with indices 0, 2, 3. |
 | Replace with regular expression (`regex-replace`) | Input `Ada Lovelace`; pattern `(\w+) (\w+)`; flags `g`; replacement `$2, $1` | Output `Lovelace, Ada`. The note changes only after explicitly applying the output. |
 | Compare text (`text-diff`) | Input `same` then newline `old`; comparison `same` then newline `new` | Common text is unchanged; `old` is marked removed and `new` added. Repeat in line, word, and character modes. Plain output uses `[-removed-]` and `{+added+}` markers, not a standard patch file. Identical inputs produce unchanged text. |
@@ -67,4 +69,4 @@ The worker runner enforces input/output limits and a timeout. Regex match report
 
 ## Scope
 
-Regex syntax is ECMAScript, not ICU. JWT decoding does not sign or verify. Certificate inspection does not check trust chains, hostname, signature, or revocation. Cron explains five-field Unix syntax without executing jobs or predicting runs. QR generation does not read QR images. HTML previews are static and intentionally omit scripts, forms, embedded SVG and external resources.
+Regex syntax is ECMAScript, not ICU. Decode JWT remains inspection-only; separate Sign JWT and Verify JWT tools handle local signing and signature/claim verification. JWT encryption and remote key discovery are not included. Certificate inspection does not check trust chains, hostname, signature, or revocation. Cron explains five-field Unix syntax without executing jobs or predicting runs. QR generation does not read QR images. HTML previews are static and intentionally omit scripts, forms, embedded SVG and external resources.

@@ -1,8 +1,9 @@
 import { textTools } from './text-tools.js'
 import { dataTools } from './data-tools.js'
 import { inspectTools } from './inspect-tools.js'
+import { jwtTools } from './jwt-tools.js'
 
-export const tools = [...textTools, ...dataTools, ...inspectTools]
+export const tools = [...textTools, ...dataTools, ...inspectTools, ...jwtTools]
 export const toolMap = new Map(tools.map(tool => [tool.id, tool]))
 if (toolMap.size !== tools.length) throw new Error('Duplicate developer tool ID')
 
@@ -16,7 +17,7 @@ export function suggestedTools(input) {
     const matches = []
     const add = pattern => tools.filter(tool => pattern.test(tool.id)).forEach(tool => matches.push(tool.id))
     if (/^[\[{]/.test(value)) add(/json-(format|validate|path)/)
-    if (/^[\w-]+\.[\w-]+\.[\w-]*$/.test(value)) add(/jwt/)
+    if (/^[\w-]+\.[\w-]+\.[\w-]*$/.test(value)) add(/^jwt-(decode|verify)$/)
     if (/^-?\d{10,13}$/.test(value)) add(/timestamp|unix/)
     if (/^https?:\/\//i.test(value)) add(/url-parse|parse-url/)
     if (/^#[\da-f]{3,8}$/i.test(value)) add(/color/)

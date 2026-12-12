@@ -103,6 +103,7 @@
     "fast-xml-parser": "^5.12.1",
     "fuzzysort": "^3.0.2",
     "he": "^2.0.0",
+    "jose": "^6.3.1",
     "jsonpath-plus": "^11.3.0",
     "lossless-json": "^4.3.4",
     "marked": "^18.4.1",

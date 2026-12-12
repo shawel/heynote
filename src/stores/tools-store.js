@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
 import { captureToolInput } from '../tools/editor.js'
+import { toolMap } from '../tools/registry.js'
 
 function savedPreferences() {
     try { return JSON.parse(localStorage.getItem('heynote-tool-preferences') || '{}') || {} }
@@ -18,6 +19,7 @@ export const useToolsStore = defineStore('developer-tools', {
         recent: Array.isArray(saved.recent) ? saved.recent : [],
         last: saved.last || null,
         lastOptions: {},
+        restoreLastOptions: false,
         autoRun: false,
     }),
     actions: {
@@ -26,7 +28,8 @@ export const useToolsStore = defineStore('developer-tools', {
             try { this.snapshot = markRaw(sourceSnapshot || captureToolInput(view)) }
             catch (error) { this.snapshot = null; this.error = error.message }
             this.selectedId = id
-            this.autoRun = autoRun
+            this.restoreLastOptions = autoRun
+            this.autoRun = autoRun && !toolMap.get(id)?.options?.some(option => option.sensitive)
             this.visible = true
         },
         close() { this.visible = false; this.snapshot = null },
@@ -36,9 +39,12 @@ export const useToolsStore = defineStore('developer-tools', {
         },
         record(id, options) {
             this.recent = [id, ...this.recent.filter(value => value !== id)].slice(0, 12)
-            // Inputs and outputs are never persisted in tool preferences.
+            // Keep only declared, non-sensitive options for session repeat.
+            // Keys, inputs and outputs never enter tool preferences.
             this.last = { id }
-            this.lastOptions = { ...options }
+            this.lastOptions = Object.fromEntries((toolMap.get(id)?.options || [])
+                .filter(option => !option.sensitive && Object.hasOwn(options, option.key))
+                .map(option => [option.key, options[option.key]]))
             this.persist()
         },
         persist() {

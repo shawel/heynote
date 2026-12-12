@@ -47,6 +47,8 @@ Available for Mac, Windows, and Linux.
 
 See the [Quick tools guide](docs/testing-quick-tools.md) for inline transformations and the [Developer Tools testing guide](docs/testing-developer-tools.md) for the full panel, sample inputs, expected results, and manual acceptance checklists.
 
+JWT signing and verification are covered in the [JWT tools guide](docs/testing-jwt-tools.md), including supported algorithms, key formats, and signature versus claim validation.
+
 
 ## Documentation
 

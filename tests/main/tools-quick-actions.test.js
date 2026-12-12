@@ -20,7 +20,7 @@ describe('quick action catalog', () => {
             'json-validate', 'jsonpath', 'regex-test', 'regex-replace', 'text-diff', 'string-inspect',
             'count-characters', 'count-words', 'count-lines', 'count-bytes', 'string-statistics', 'compare-lines',
             'url-parse', 'unix-time', 'color-convert', 'number-base', 'uuid-inspect', 'ulid-inspect',
-            'nanoid-inspect', 'objectid-inspect', 'jwt-decode', 'cron-explain', 'x509-inspect',
+            'nanoid-inspect', 'objectid-inspect', 'jwt-decode', 'jwt-sign', 'jwt-verify', 'cron-explain', 'x509-inspect',
             'markdown-preview', 'html-preview', 'qr-generate', 'image-base64',
         ]) expect(getQuickTool(id), id).toBeUndefined()
     })

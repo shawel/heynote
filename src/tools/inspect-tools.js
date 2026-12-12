@@ -330,7 +330,7 @@ const regexOptions = [
 ]
 
 export const inspectTools = [
-    { id: "jwt-decode", name: "Decode JWT", category: "Inspect", kind: "inspect", description: "Inspect a JWT header, payload, and claim timestamps. No signing or verification.", run: decodeJwt },
+    { id: "jwt-decode", name: "Decode JWT", category: "Inspect", kind: "inspect", description: "Inspect a JWT header, payload, and claim timestamps without validating them. Choose Verify JWT to check its signature and claims.", run: decodeJwt },
     { id: "regex-test", name: "Test regular expression", category: "Inspect", kind: "inspect", description: "JavaScript matches, capture groups, and highlighted text; up to 10,000 matches. ICU syntax is not supported.", options: regexOptions, run: regexInspect },
     { id: "regex-replace", name: "Replace with regular expression", category: "Text", description: "JavaScript replacement syntax including $1, $&, and named captures.", options: [...regexOptions, { key: "replacement", label: "Replacement", type: "textarea", default: "" }], run: (input, options = {}) => input.replace(createRegex(options), String(options.replacement ?? "")) },
     { id: "text-diff", name: "Compare text", category: "Inspect", kind: "inspect", description: "Compare input with a second text. Removed text uses [- -]; added text uses {+ +}.", options: [
@@ -342,6 +342,6 @@ export const inspectTools = [
     { id: "html-preview", name: "Preview HTML and CSS", category: "Preview", kind: "preview", description: "Static HTML/CSS preview and export. Scripts, forms, SVG, navigation, and external resources are disabled.", run: previewHtml },
     { id: "cron-explain", name: "Explain cron expression", category: "Inspect", kind: "inspect", description: "Explain five-field Unix cron. No Quartz extensions, job execution, or next-run scheduling.", run: explainCron },
     { id: "qr-generate", name: "Generate QR code", category: "Generate", kind: "preview", description: "Encode text as a QR code with SVG output. Image reading is not included.", options: [select("correction", "Error correction", "M", [["L", "Low (7%)"], ["M", "Medium (15%)"], ["Q", "Quartile (25%)"], ["H", "High (30%)"]])], run: generateQr },
-    { id: "image-base64", name: "Image ↔ Base64 / data URL", category: "Encode", kind: "inspect", acceptsFile: "image", description: "Load a raster image or paste Base64/data URL. Preview and export as Base64, a data URL, or CSS.", options: [select("format", "Output", "data-url", [["data-url", "Data URL"], ["base64", "Base64"], ["css", "CSS background image"]])], run: inspectImage },
+    { id: "image-base64", name: "Image ↔ Base64 / data URL", category: "Encode", kind: "inspect", acceptsFile: "image", description: "Load a raster image or paste Base64/data URL. Preview and export as Base64, a data URL, or CSS.", options: [select("format", "Output format", "data-url", [["data-url", "Data URL"], ["base64", "Base64"], ["css", "CSS background image"]])], run: inspectImage },
     { id: "x509-inspect", name: "Inspect X.509 certificate", category: "Inspect", kind: "inspect", description: "Read PEM/Base64 certificate fields, dates, SHA-256 fingerprint, and raw extensions. No trust validation.", run: inspectCertificate },
 ]
