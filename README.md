@@ -49,6 +49,8 @@ See the [Quick tools guide](docs/testing-quick-tools.md) for inline transformati
 
 JWT signing and verification are covered in the [JWT tools guide](docs/testing-jwt-tools.md), including supported algorithms, key formats, and signature versus claim validation.
 
+To build a personal macOS installer labeled **My Local**, run `npm run build:mac:local`. See [building and installing the local DMG](docs/building-my-local-mac.md) for prerequisites and replacement steps.
+
 
 ## Documentation
 

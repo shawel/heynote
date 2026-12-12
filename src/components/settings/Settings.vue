@@ -9,6 +9,7 @@
     import TabListItem from "./TabListItem.vue"
     import TabContent from "./TabContent.vue"
     import KeyboardBindings from './KeyboardBindings.vue'
+    import { isLocalBuildVersion } from '../../../shared-utils/local-build.js'
 
     const defaultFontFamily = window.heynote.defaultFontFamily
     const defaultFontSize = window.heynote.defaultFontSize
@@ -111,6 +112,7 @@
 
         computed: {
             ...mapStores(useSettingsStore, useHeynoteStore),
+            isLocalBuild() { return isLocalBuildVersion(this.appVersion) },
         },
 
         methods: {
@@ -529,7 +531,13 @@
                             </div>
                         </div>
 
-                        <div class="row" v-if="!isWebApp">
+                        <div class="row" v-if="isLocalBuild">
+                            <div class="entry">
+                                <h2>My Local</h2>
+                                <p>This build uses manual updates. Install a new My Local DMG to update it.</p>
+                            </div>
+                        </div>
+                        <div class="row" v-if="!isWebApp && !isLocalBuild">
                             <div class="entry">
                                 <h2>Auto Update</h2>
                                 <label>
@@ -550,7 +558,7 @@
                                 </label>
                             </div>
                         </div>
-                        <div class="row" v-if="!isWebApp">
+                        <div class="row" v-if="!isWebApp && !isLocalBuild">
                             <div class="entry">
                                 <h2>Beta Versions</h2>
                                 <label>

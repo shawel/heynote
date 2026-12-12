@@ -1,6 +1,7 @@
 import { autoUpdater } from "electron-updater"
 import { app, dialog, ipcMain } from "electron"
 import CONFIG from "../config"
+import { isLocalBuildVersion } from '../../shared-utils/local-build.js'
 
 import { 
     UPDATE_AVAILABLE_EVENT, 
@@ -25,10 +26,11 @@ autoUpdater.logger = log
 autoUpdater.logger.transports.file.level = "info"
 
 autoUpdater.autoDownload = false
-autoUpdater.allowDowngrade = true
+const isLocalBuild = isLocalBuildVersion(app.getVersion())
+autoUpdater.allowDowngrade = !isLocalBuild
 
 export function updateAutoInstallUpdates() {
-    const autoInstallUpdates = CONFIG.get("settings.autoInstallUpdates") !== false
+    const autoInstallUpdates = !isLocalBuild && CONFIG.get("settings.autoInstallUpdates") !== false
     autoUpdater.autoDownload = autoInstallUpdates
     autoUpdater.autoInstallOnAppQuit = autoInstallUpdates
 }
@@ -66,10 +68,12 @@ autoUpdater.on('download-progress', (info) => {
 
 // handle messages from Vue components
 ipcMain.handle(UPDATE_START_DOWNLOAD, () => {
-    autoUpdater.downloadUpdate()
+    if (isLocalBuild) return false
+    return autoUpdater.downloadUpdate()
 })
 
 ipcMain.handle(UPDATE_INSTALL_AND_RESTART, () => {
+    if (isLocalBuild) return false
     setImmediate(() => {
         // make sure we can quite the app if it's in the Tray/Menu bar
         setForceQuit()
@@ -79,6 +83,10 @@ ipcMain.handle(UPDATE_INSTALL_AND_RESTART, () => {
 
 
 export function checkForUpdates() {
+    if (isLocalBuild) {
+        window?.webContents.send(UPDATE_NOT_AVAILABLE_EVENT)
+        return false
+    }
     autoUpdater.allowPrerelease = CONFIG.get("settings.allowBetaVersions")
     autoUpdater.checkForUpdates()
     // for development, the autoUpdater will not work, so we need to trigger the event manually

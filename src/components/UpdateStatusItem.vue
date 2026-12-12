@@ -1,4 +1,6 @@
 <script>
+    import { isLocalBuildVersion } from '../../shared-utils/local-build.js'
+
     export default {
         props: [
             "autoUpdate",
@@ -7,6 +9,9 @@
         
         data() {
             return {
+                versionResolved: false,
+                isLocalBuild: false,
+                disposed: false,
                 updateAvailable: false,
                 updateDownloaded: false,
                 downloading: false,
@@ -21,9 +26,10 @@
             }
         },
 
-        mounted() {
+        async mounted() {
             window.heynote.autoUpdate.callbacks({
                 updateAvailable: (info) => {
+                    if (this.isLocalBuild) return
                     //console.log("updateAvailable", info)
                     this.checkingForUpdate = false
                     this.updateAvailable = true
@@ -35,6 +41,7 @@
                     this.checkingForUpdate = false
                 },
                 updateDownloaded: () => {
+                    if (this.isLocalBuild) return
                     //console.log("updateDownloaded")
                     this.updateDownloaded = true
                     this.downloading = false
@@ -45,14 +52,26 @@
                     this.downloading = false
                 },
                 updateDownloadProgress: (progress) => {
+                    if (this.isLocalBuild) return
                     //console.log("updateDownloadProgress", progress)
                     this.downloading = true
                     this.updateProgress = progress
                 }
             })
+            try {
+                const version = await window.heynote.getVersion()
+                if (this.disposed) return
+                this.isLocalBuild = isLocalBuildVersion(version)
+                this.versionResolved = true
+                this.configureUpdateTimer()
+            } catch {
+                // The main-process guard also prevents updates in local builds.
+                // Do not start checks until the running version is known.
+            }
         },
 
         beforeUnmount() {
+            this.disposed = true
             if (this.checkForUpdateIntervalId) {
                 clearInterval(this.checkForUpdateIntervalId)
             }
@@ -61,19 +80,8 @@
         watch: {
             autoUpdate: {
                 immediate: true,
-                handler(autoUpdate) {
-                    if (this.checkForUpdateIntervalId) {
-                        clearInterval(this.checkForUpdateIntervalId)
-                    }
-                    if (autoUpdate) {
-                        // check for update now
-                        this.checkForUpdate()
-                        
-                        // check for updates every 8 hours
-                        this.checkForUpdateIntervalId = setInterval(() => {
-                            this.checkForUpdate()
-                        }, 1000 * 3600 * 8)
-                    }
+                handler() {
+                    this.configureUpdateTimer()
                 },
             },
 
@@ -84,7 +92,9 @@
 
         computed: {
             statusText() {
-                if (this.downloading) {
+                if (this.isLocalBuild) {
+                    return 'My Local'
+                } else if (this.downloading) {
                     return "Downloading update… " + this.updateProgress.percent.toFixed(0) + "%"
                 } else if (this.updateDownloaded) {
                     return "Update & Restart"
@@ -96,7 +106,9 @@
             },
 
             statusTitle() {
-                if (this.downloading) {
+                if (this.isLocalBuild) {
+                    return 'My Local build — install a new local DMG to update'
+                } else if (this.downloading) {
                     return ""
                 } else if (this.updateDownloaded) {
                     return "Click to restart and update Heynote"
@@ -109,12 +121,14 @@
 
             className() {
                 return "status-block update-status-block" + 
-                    (!this.downloading ? " clickable" : "") +
+                    (!this.downloading && !this.isLocalBuild && this.versionResolved ? " clickable" : "") +
                     (this.statusText === "" ? " empty" : "")
             },
 
             iconClassName() {
-                if (this.checkingForUpdate) {
+                if (this.isLocalBuild) {
+                    return 'icon-update'
+                } else if (this.checkingForUpdate) {
                     return "icon-update spinning"
                 } else if (this.downloading) {
                     return "icon-update spinning"
@@ -129,8 +143,16 @@
         },
 
         methods: {
+            configureUpdateTimer() {
+                if (this.checkForUpdateIntervalId) clearInterval(this.checkForUpdateIntervalId)
+                this.checkForUpdateIntervalId = null
+                if (!this.versionResolved || this.isLocalBuild || !this.autoUpdate) return
+                this.checkForUpdate()
+                this.checkForUpdateIntervalId = setInterval(() => this.checkForUpdate(), 1000 * 3600 * 8)
+            },
+
             onClick() {
-                if (this.downloading || this.checkingForUpdate) {
+                if (this.isLocalBuild || !this.versionResolved || this.downloading || this.checkingForUpdate) {
                     return
                 } else if (this.updateDownloaded) {
                     window.heynote.autoUpdate.installAndRestart()
@@ -143,6 +165,7 @@
             },
 
             checkForUpdate() {
+                if (this.isLocalBuild || !this.versionResolved) return
                 this.updateAvailable = false
                 this.checkingForUpdate = true
                 window.heynote.autoUpdate.checkForUpdates()
