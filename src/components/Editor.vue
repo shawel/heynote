@@ -41,6 +41,10 @@
             window.heynote.mainProcess.on(WINDOW_CLOSE_EVENT, this.onWindowClose)
 
             this.onUndo = () => {
+                if (document.activeElement?.matches('input, textarea')) {
+                    document.execCommand('undo')
+                    return
+                }
                 if (this.editor) {
                     toRaw(this.editor).undo()
                 }
@@ -48,6 +52,10 @@
             window.heynote.mainProcess.on(UNDO_EVENT, this.onUndo)
 
             this.onRedo = () => {
+                if (document.activeElement?.matches('input, textarea')) {
+                    document.execCommand('redo')
+                    return
+                }
                 if (this.editor) {
                     toRaw(this.editor).redo()
                 }
@@ -63,7 +71,7 @@
 
             this.onSelectAll = () => {
                 const activeEl = document.activeElement
-                if (activeEl && activeEl.tagName === "INPUT") {
+                if (activeEl?.matches('input, textarea')) {
                     // if the active element is an input, select all text in it
                     activeEl.select()
                 } else if (this.editor) {

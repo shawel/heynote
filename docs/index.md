@@ -46,6 +46,8 @@ Available for Mac, Windows, and Linux.
 ⌘ + S               Move the current block to another (or new) buffer
 ⌘ + P               Open note selector
 ⌘ + Shift + P       Open command palette
+⌘ + B               Open quick tools to transform selection or current block
+⌘ + Shift + B       Repeat last quick transformation
 ⌘ + Down            Goto next block
 ⌘ + Up              Goto previous block
 ⌘ + A               Select all text in a note block. Press again to select the whole buffer
@@ -69,6 +71,8 @@ Ctrl + N               Create a new note buffer
 Ctrl + S               Move the current block to another (or new) buffer
 Ctrl + P               Open note selector
 Ctrl + Shift + P       Open command palette
+Ctrl + B               Open quick tools to transform selection or current block
+Ctrl + Shift + B       Repeat last quick transformation
 Ctrl + Down            Goto next block
 Ctrl + Up              Goto previous block
 Ctrl + A               Select all text in a note block. Press again to select the whole buffer

@@ -45,6 +45,7 @@ export default defineConfig({
             testIgnore: ELECTRON_E2E_SPECS,
             use: {
                 ...devices['Desktop Chrome'],
+                channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL,
                 contextOptions: {
                     permissions: ['clipboard-read', 'clipboard-write'],
                 },

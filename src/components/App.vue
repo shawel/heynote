@@ -23,6 +23,10 @@
     import TabBar from './tabs/TabBar.vue'
     import DrawImageModal from './draw/DrawImageModal.vue'
     import LeftPanel from './LeftPanel.vue'
+    import DeveloperTools from './tools/DeveloperTools.vue'
+    import { useToolsStore } from '../stores/tools-store.js'
+    import QuickTools from './tools/QuickTools.vue'
+    import { useQuickToolsStore } from '../stores/quick-tools-store.js'
 
     export default {
         components: {
@@ -37,6 +41,8 @@
             TabBar,
             DrawImageModal,
             LeftPanel,
+            DeveloperTools,
+            QuickTools,
         },
 
         data() {
@@ -106,6 +112,7 @@
         },
 
         beforeUnmount() {
+            this.quickToolsStore.close()
             window.removeEventListener("keydown", this.onGlobalKeydown)
             this.settingsStore.tearDown()
         },
@@ -119,8 +126,11 @@
             showMoveToBufferSelector(value) { this.dialogWatcher(value) },
             showCommandPalette(value) { this.dialogWatcher(value) },
             showDrawImageModal(value) { this.dialogWatcher(value) },
+            'toolsStore.visible'(value) { this.dialogWatcher(value) },
+            'quickToolsStore.visible'(value) { this.dialogWatcher(value) },
 
             currentBufferPath() {
+                this.quickToolsStore.close()
                 this.focusEditor()
             },
 
@@ -131,6 +141,8 @@
 
         computed: {
             ...mapStores(useSettingsStore, useEditorCacheStore, useHeynoteStore),
+            toolsStore() { return useToolsStore() },
+            quickToolsStore() { return useQuickToolsStore() },
             ...mapState(useHeynoteStore, [
                 "currentBufferPath",
                 "currentBufferName",
@@ -151,7 +163,7 @@
             ]),
 
             dialogVisible() {
-                return this.showLanguageSelector || this.showBufferSelector || this.showCreateBuffer || this.showEditBuffer || this.showMoveToBufferSelector || this.showCommandPalette || this.showDrawImageModal || this.showSettings
+                return this.showLanguageSelector || this.showBufferSelector || this.showCreateBuffer || this.showEditBuffer || this.showMoveToBufferSelector || this.showCommandPalette || this.showDrawImageModal || this.showSettings || this.toolsStore.visible || this.quickToolsStore.visible
             },
 
             editorInert() {
@@ -186,7 +198,7 @@
             // Used as a watcher for the booleans that control the visibility of editor dialogs. 
             // When a dialog is closed, we want to focus the editor
             dialogWatcher(value) {
-                if (!value) {
+                if (!value && !this.dialogVisible) {
                     this.focusEditor()
                 }
             },
@@ -208,7 +220,7 @@
             },
 
             onGlobalKeydown(event) {
-                if (this.showSettings || event.defaultPrevented) {
+                if (this.showSettings || this.toolsStore.visible || this.quickToolsStore.visible || event.defaultPrevented) {
                     return
                 }
 
@@ -366,6 +378,8 @@
                 @save="onSaveDrawImage"
             />
             <ErrorMessages />
+            <DeveloperTools v-if="toolsStore.visible" @close="toolsStore.close()" />
+            <QuickTools v-if="quickToolsStore.visible" />
         </div>
     </div>
 </template>

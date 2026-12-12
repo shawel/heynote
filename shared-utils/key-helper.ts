@@ -13,6 +13,8 @@ export const keyHelpStr = (platform: string, extended: boolean = false) => {
         [`${modChar} + S`, "Move the current block to another (or new) buffer"],
         [`${modChar} + P`, "Open note selector"],
         [`${modChar} + Shift + P`, "Open command palette"],
+        [`${modChar} + B`, "Open quick tools to transform selection or current block"],
+        [`${modChar} + Shift + B`, "Repeat last quick transformation"],
         [`${modChar} + Down`, "Goto next block"],
         [`${modChar} + Up`, "Goto previous block"],
         [`${modChar} + A`, "Select all text in a note block. Press again to select the whole buffer"],

@@ -102,6 +102,7 @@ export const DEFAULT_KEYMAP = [
     cmd("Mod-l", "openLanguageSelector"),
     cmd("Mod-p", "openBufferSelector"),
     cmd("Mod-Shift-p", "openCommandPalette"),
+    ...(isMac ? [cmd("Mod-b", "openQuickTools"), cmd("Mod-Shift-b", "repeatQuickTool")] : []),
     cmd("Mod-s", "openMoveToBuffer"),
     cmd("Mod-n", "openCreateNewBuffer"),
 
@@ -162,6 +163,7 @@ export const DEFAULT_KEYMAP = [
 
 export const DEFAULT_NOT_EMACS_KEYMAP = [
     cmd("Mod-x", "cut"),
+    ...(!isMac ? [cmd("Mod-b", "openQuickTools"), cmd("Mod-Shift-b", "repeatQuickTool")] : []),
 ]
 
 export const EMACS_KEYMAP = [
@@ -308,6 +310,7 @@ export function getAllKeyBindingsForCommand(command, keymapName, userKeymap, ema
         "toggleAlwaysOnTop", 
         "toggleLeftPanel", "openBufferExplorer", "openLibrarySearch",
         "openLanguageSelector", "openBufferSelector", "openCreateNewBuffer", "openMoveToBuffer", "openCommandPalette", 
+        "openQuickTools", "repeatQuickTool",
         "closeCurrentTab", "reopenLastClosedTab", "nextTab", "previousTab", 
         "switchToTab1", "switchToTab2", "switchToTab3", "switchToTab4", "switchToTab5", "switchToTab6", "switchToTab7", "switchToTab8", "switchToTab9", "switchToLastTab"
     ])
@@ -322,7 +325,7 @@ export function getAllKeyBindingsForCommand(command, keymapName, userKeymap, ema
             bindings.push(getKeyBindingLabel(binding.key, emacsMetaKey))
         }
         
-        if (capturingCommands.has(binding.command)) {
+        if (capturingCommands.has(binding.command) || binding.command.startsWith('quick:')) {
             capturedKeys.add(key)
         }
     }

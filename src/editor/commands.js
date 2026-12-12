@@ -46,6 +46,10 @@ import { useSettingsStore } from "../stores/settings-store.js"
 import { toggleSpellcheck, enableSpellcheck, disableSpellcheck } from "./spell-check.js"
 import { insertIndentation } from "./indentation.js"
 import { toggleCheckbox } from "./todo-checkbox.ts"
+import { tools } from '../tools/registry.js'
+import { useToolsStore } from '../stores/tools-store.js'
+import { useQuickToolsStore } from '../stores/quick-tools-store.js'
+import { quickTools } from '../tools/quick-actions.js'
 
 
 const cursorPreviousBlock = markModeMoveCommand(gotoPreviousBlock, selectPreviousBlock)
@@ -253,6 +257,48 @@ const HEYNOTE_COMMANDS = {
     insertTab: cmdLessContext(insertTab, "Edit", "Insert tab"),
     copyLineDown: cmdLessContext(copyLineDown, "Edit", "Copy line(s) down"),
     copyLineUp: cmdLessContext(copyLineUp, "Edit", "Copy line(s) up"),
+}
+
+HEYNOTE_COMMANDS.openDeveloperTools = cmdLessContext(view => {
+    useQuickToolsStore().close()
+    useToolsStore().open(view)
+    return true
+}, 'Tools', 'Open developer tools…')
+HEYNOTE_COMMANDS.repeatDeveloperTool = cmdLessContext(view => {
+    useQuickToolsStore().close()
+    const store = useToolsStore()
+    store.open(view, store.last?.id || '', !!store.last)
+    return true
+}, 'Tools', 'Repeat last developer tool…')
+for (const tool of tools) {
+    HEYNOTE_COMMANDS[`tool:${tool.id}`] = cmdLessContext(view => {
+        useQuickToolsStore().close()
+        useToolsStore().open(view, tool.id)
+        return true
+    }, `Tools / ${tool.category}`, tool.name)
+}
+
+HEYNOTE_COMMANDS.openQuickTools = cmdLessContext(view => {
+    useQuickToolsStore().open(view)
+    return true
+}, 'Quick tools', 'Apply a quick transformation…')
+HEYNOTE_COMMANDS.repeatQuickTool = cmdLessContext(view => {
+    useQuickToolsStore().repeat(view)
+    return true
+}, 'Quick tools', 'Repeat last quick transformation')
+HEYNOTE_COMMANDS['quick:format'] = cmdLessContext(view => {
+    const store = useQuickToolsStore()
+    store.open(view)
+    store.runFormat()
+    return true
+}, 'Quick tools', 'Format selection / block')
+for (const tool of quickTools) {
+    HEYNOTE_COMMANDS[`quick:${tool.id}`] = cmdLessContext(view => {
+        const store = useQuickToolsStore()
+        store.open(view)
+        store.run(tool.id)
+        return true
+    }, `Quick tools / ${tool.category}`, tool.name)
 }
 
 // selection mark-mode:ify all cursor/select commands from CodeMirror

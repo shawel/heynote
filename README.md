@@ -42,6 +42,10 @@ Available for Mac, Windows, and Linux.
 -   Option to set a global hotkey to show/hide the app
 -   Default, Emacs-like or custom key bindings
 -   Spellchecking
+-   Quick tools: select text, press Cmd/Ctrl+B, choose a transformation, and apply it immediately with Enter; Cmd/Ctrl+Shift+B repeats it
+-   Developer tools: text transformations, encoders, data converters, generators, inspectors and previews through the command palette
+
+See the [Quick tools guide](docs/testing-quick-tools.md) for inline transformations and the [Developer Tools testing guide](docs/testing-developer-tools.md) for the full panel, sample inputs, expected results, and manual acceptance checklists.
 
 
 ## Documentation

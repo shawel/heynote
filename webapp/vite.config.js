@@ -29,6 +29,7 @@ const middleware = () => {
 
 // https://vitejs.dev/config/
 export default defineConfig({
+    worker: { format: 'es' },
     publicDir: "../public",
 
     plugins: [
