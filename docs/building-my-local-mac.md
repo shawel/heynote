@@ -55,8 +55,8 @@ The packaged-app smoke test launches the built app with a temporary profile. It 
 After building on Apple Silicon, run:
 
 ```sh
-HEYNOTE_LOCAL_APP="$PWD/release/my-local/2.9.1-my-local.1/mac-arm64/Heynote.app" \
+HEYNOTE_TEST_PORT=3349 HEYNOTE_LOCAL_APP="$PWD/release/my-local/2.9.1-my-local.1/mac-arm64/Heynote.app" \
   npx playwright test tests/playwright/local-build-e2e.spec.js --project=electron --workers=1
 ```
 
-Adjust the version and app directory to match your build. This test does not replace your installed app or use your personal notes.
+Adjust the version and app directory to match your build. Choose another `HEYNOTE_TEST_PORT` if that port is in use. This test does not replace your installed app or use your personal notes. It also checks the Compare workspace and verifies that native menu shortcuts cannot modify the note behind it.

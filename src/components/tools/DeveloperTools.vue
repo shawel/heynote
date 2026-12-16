@@ -4,6 +4,7 @@ import { tools, toolMap, defaultOptions, suggestedTools } from '../../tools/regi
 import { startTool } from '../../tools/client.js'
 import { applyToolResults } from '../../tools/editor.js'
 import { useToolsStore } from '../../stores/tools-store.js'
+import { useCompareStore } from '../../stores/compare-store.js'
 
 const store = useToolsStore()
 const emit = defineEmits(['close'])
@@ -76,6 +77,16 @@ function apply(destination) {
         emit('close')
     } catch (failure) { error.value = failure.message }
 }
+
+function openCompare() {
+    const compare = useCompareStore()
+    compare.open(null)
+    compare.left = input.value
+    compare.right = options.value.other || ''
+    compare.leftLabel = 'Input'
+    compare.rightLabel = 'Compare with'
+    emit('close')
+}
 async function copy() {
     try { await navigator.clipboard.writeText(output.value); status.value = 'Output copied' }
     catch { error.value = 'Clipboard unavailable. Select the output and copy it manually.' }
@@ -143,7 +154,7 @@ onBeforeUnmount(() => { cancel(); clearSensitiveOptions() })
                     </nav>
                 </aside>
                 <main v-if="selected">
-                    <div class="tool-heading"><h2>{{ selected.name }}</h2><p>{{ selected.description }}</p></div>
+                    <div class="tool-heading"><h2>{{ selected.name }}</h2><p>{{ selected.description }}</p><button v-if="selectedId === 'text-diff'" @click="openCompare">Open Compare workspace</button></div>
                     <div class="tool-options" v-if="selected.options?.length">
                         <label v-for="option in selected.options" :key="option.key">
                             <span>{{ option.label }}</span>

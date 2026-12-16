@@ -6,6 +6,7 @@ import { defaultOptions } from '../tools/registry.js'
 import { getQuickTool, contextualFormatTool } from '../tools/quick-actions.js'
 import { useToolsStore } from './tools-store.js'
 import { useHeynoteStore } from './heynote-store.js'
+import { useCompareStore } from './compare-store.js'
 
 function savedLastAction() {
     try { return localStorage.getItem('heynote-last-quick-tool') || '' }
@@ -29,6 +30,7 @@ export const useQuickToolsStore = defineStore('quick-tools', {
             this.snapshot = null
             useHeynoteStore().closeDialog()
             useToolsStore().close()
+            useCompareStore().close()
             try { this.snapshot = markRaw(captureToolInput(view)) }
             catch (error) { this.error = error.message }
             this.visible = true
@@ -101,6 +103,11 @@ export const useQuickToolsStore = defineStore('quick-tools', {
             }
             this.close()
             useToolsStore().open(snapshot.view, toolId || '', false, snapshot)
+        },
+        openCompare() {
+            const snapshot = this.snapshot
+            this.close()
+            useCompareStore().open(snapshot?.view, snapshot)
         },
         repeat(view) {
             const id = this.lastId

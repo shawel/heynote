@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createHmac } from 'node:crypto'
 import { HeynotePage } from './test-utils.js'
+import { UNDO_EVENT, REDO_EVENT, SELECT_ALL_EVENT, MOVE_BLOCK_EVENT, DELETE_BLOCK_EVENT, CHANGE_BUFFER_EVENT, OPEN_SETTINGS_EVENT } from '../../src/common/constants.js'
 
 test('packaged My Local keeps app identity, disables updates, and runs tools', { tag: '@e2e' }, async () => {
     const bundle = process.env.HEYNOTE_LOCAL_APP
@@ -69,6 +70,35 @@ test('packaged My Local keeps app identity, disables updates, and runs tools', {
         await expect.poll(() => note.getBlockContent(0)).toBe('aGVsbG8=')
         await note.executeCommand('undo')
         expect(await note.getBlockContent(0)).toBe('hello')
+
+        await note.executeCommand('openCompare')
+        const comparison = page.getByRole('dialog', { name: 'Compare', exact: true })
+        const rightComparison = comparison.getByRole('textbox', { name: 'Right comparison', exact: true })
+        await expect(comparison).toBeVisible()
+        await rightComparison.fill('hallo')
+        await expect(comparison.getByRole('status')).toContainText('1 change')
+        await comparison.getByRole('button', { name: 'Copy change to right', exact: true }).click()
+        await expect(rightComparison).toHaveText('hello')
+        await app.evaluate(({ BrowserWindow }, event) => BrowserWindow.getAllWindows()[0].webContents.send(event), UNDO_EVENT)
+        await expect(rightComparison).toHaveText('hallo')
+        await app.evaluate(({ BrowserWindow }, event) => BrowserWindow.getAllWindows()[0].webContents.send(event), REDO_EVENT)
+        await expect(rightComparison).toHaveText('hello')
+        await rightComparison.click()
+        for (const event of [MOVE_BLOCK_EVENT, DELETE_BLOCK_EVENT, CHANGE_BUFFER_EVENT, OPEN_SETTINGS_EVENT]) {
+            await app.evaluate(({ BrowserWindow }, event) => BrowserWindow.getAllWindows()[0].webContents.send(event), event)
+            await expect(rightComparison).toBeFocused()
+            await expect(page.locator('.note-selector, .settings > .dialog')).toHaveCount(0)
+        }
+        await app.evaluate(({ BrowserWindow }, event) => BrowserWindow.getAllWindows()[0].webContents.send(event), SELECT_ALL_EVENT)
+        expect(await page.evaluate(() => window.getSelection().toString())).toBe('hello')
+        expect(await note.getBlockContent(0)).toBe('hello')
+        await comparison.getByRole('textbox', { name: 'Left comparison', exact: true }).fill('\uFEFF{"value":9007199254740993}')
+        await rightComparison.fill('{"value":9007199254740993}')
+        await comparison.getByLabel('Comparison mode', { exact: true }).selectOption('json')
+        await expect(comparison.getByRole('status')).toHaveText('No differences')
+        await comparison.getByLabel('Format before comparing', { exact: true }).check()
+        await expect(comparison.getByRole('status')).toHaveText('No differences')
+        await comparison.getByRole('button', { name: 'Close compare', exact: true }).click()
 
         const secret = 'Heynote packaged local JWT test key 0123456789'
         await note.executeCommand('tool:jwt-sign')

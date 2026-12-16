@@ -8,6 +8,8 @@ npm run test:main -- --run tests/main/tools-inspect.test.js
 
 Open Developer Tools from Heynote, select the tool, enter the sample input and options, and press **Run**. Inspectors and previews must leave the source note unchanged. Replace, insert, copy, and save are explicit actions. Results should remain usable offline.
 
+The **Compare text** command and **Cmd/Ctrl+B → Compare** open the dedicated [Compare workspace](testing-compare.md), with split/unified views, code highlighting, structural JSON, and patch export. The Compare text row below describes the basic preview still available inside the full Developer Tools panel. Its **Open Compare workspace** button transfers both typed inputs to the new view.
+
 | Tool | Input and options | Expected result |
 | --- | --- | --- |
 | Decode JWT (`jwt-decode`) | `eyJhbGciOiJub25lIn0.eyJzdWIiOiJkZW1vIiwiZXhwIjowfQ.` | Header algorithm `none`, payload subject `demo`, expiration `1970-01-01T00:00:00.000Z`, and a prominent `UNVERIFIED` statement. No claim that the signature or identity is valid. A token with five parts must fail. |

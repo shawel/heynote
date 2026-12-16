@@ -9,6 +9,8 @@ Quick tools provide the short path for everyday transformations:
 
 Clicking a tool has the same effect. **Escape** dismisses the picker or cancels a pending run. **Cmd/Ctrl+Shift+B** repeats the last successful quick action on the current selection or block.
 
+The **Compare files / text / JSON** entry opens the [Compare workspace](testing-compare.md) with the selection or block prefilled. It does not replace note text or become the last repeatable transformation.
+
 In Emacs mode on Windows/Linux, **Ctrl+B** and **Ctrl+Shift+B** retain their cursor-navigation behavior. Use the command palette's **Apply a quick transformation…** / **Repeat last quick transformation** commands, or assign another shortcut in Settings → Key Bindings. macOS still uses Cmd+B for quick tools.
 
 The full **Developer Tools** dialog remains available through Cmd/Ctrl+Shift+P. From the quick picker, use **Shift+Enter** for the highlighted tool or **Open full tools** when you need options, preview, a second input, or a different output destination. This does not immediately modify the note.

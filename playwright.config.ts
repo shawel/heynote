@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 process.env["HEYNOTE_TESTS"] = "1"
+const testPort = Number(process.env.HEYNOTE_TEST_PORT || 3000)
+if (!Number.isInteger(testPort) || testPort < 1 || testPort > 65535) throw new Error('HEYNOTE_TEST_PORT must be a valid port number.')
+const testUrl = `http://127.0.0.1:${testPort}`
 const ELECTRON_E2E_SPECS = [
     '**/*-e2e.spec.js',
 ]
@@ -30,7 +33,7 @@ export default defineConfig({
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
     use: {
         /* Base URL to use in actions like `await page.goto('/')`. */
-        baseURL: 'http://localhost:3000',
+        baseURL: testUrl,
 
         /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
         trace: 'on-first-retry',
@@ -94,9 +97,10 @@ export default defineConfig({
 
     /* Run your local dev server before starting the tests */
     webServer: {
-        command: 'npx vite --port=3000 webapp',
-        url: 'http://localhost:3000',
+        command: `npx vite --host=127.0.0.1 --port=${testPort} --strictPort webapp`,
+        url: testUrl,
         timeout: 10 * 1000,
-        reuseExistingServer: !process.env.CI,
+        // Opt in only when the existing server is known to be Heynote.
+        reuseExistingServer: !process.env.CI && process.env.HEYNOTE_REUSE_TEST_SERVER === '1',
     },
 });

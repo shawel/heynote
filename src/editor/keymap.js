@@ -310,7 +310,7 @@ export function getAllKeyBindingsForCommand(command, keymapName, userKeymap, ema
         "toggleAlwaysOnTop", 
         "toggleLeftPanel", "openBufferExplorer", "openLibrarySearch",
         "openLanguageSelector", "openBufferSelector", "openCreateNewBuffer", "openMoveToBuffer", "openCommandPalette", 
-        "openQuickTools", "repeatQuickTool",
+        "openQuickTools", "repeatQuickTool", "openCompare",
         "closeCurrentTab", "reopenLastClosedTab", "nextTab", "previousTab", 
         "switchToTab1", "switchToTab2", "switchToTab3", "switchToTab4", "switchToTab5", "switchToTab6", "switchToTab7", "switchToTab8", "switchToTab9", "switchToLastTab"
     ])

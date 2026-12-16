@@ -19,6 +19,10 @@ const formatAction = {
     category: 'Format',
     description: 'Use the block language, or recognize JSON, to choose a formatter.',
 }
+const compareAction = {
+    id: 'compare', name: 'Compare files / text / JSON', category: 'Compare',
+    description: 'Open a live comparison using your selection or block. Paste or load the other side.',
+}
 
 const formatIds = computed(() => {
     const ids = []
@@ -39,13 +43,14 @@ const scope = computed(() => {
 
 function rank(tool) {
     if (tool.id === formatAction.id) return 1000
+    if (tool.id === compareAction.id) return 900
     const recentIndex = preferences.recent.indexOf(tool.id)
     return (formatIds.value.has(tool.id) ? 80 : 0)
         + (suggestedIds.value.has(tool.id) ? 60 : 0)
         + (preferences.favorites.includes(tool.id) ? 40 : 0)
         + (recentIndex < 0 ? 0 : Math.max(1, 20 - recentIndex))
 }
-const ordered = computed(() => [formatAction, ...quickTools].sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name)))
+const ordered = computed(() => [formatAction, compareAction, ...quickTools].sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name)))
 const filtered = computed(() => {
     const value = query.value.trim()
     if (!value) return ordered.value
@@ -55,7 +60,8 @@ const filtered = computed(() => {
 })
 const selected = computed(() => filtered.value[selectedIndex.value])
 const activeId = computed(() => selected.value ? `quick-action-${selected.value.id}` : undefined)
-const defaultHint = computed(() => selected.value?.options?.length ? 'Default options · Shift+Enter to customize' : 'Shift+Enter to open in full tools')
+const isCompare = computed(() => selected.value?.id === compareAction.id)
+const defaultHint = computed(() => isCompare.value ? 'Enter to open Compare · your note stays unchanged' : selected.value?.options?.length ? 'Default options · Shift+Enter to customize' : 'Shift+Enter to open in full tools')
 
 watch(query, async () => {
     selectedIndex.value = 0
@@ -68,11 +74,12 @@ function apply(tool = selected.value) {
     if (!tool || store.busy) return
     selectedIndex.value = filtered.value.findIndex(item => item.id === tool.id)
     searchInput.value?.focus()
-    if (tool.id === formatAction.id) store.runFormat()
+    if (tool.id === compareAction.id) store.openCompare()
+    else if (tool.id === formatAction.id) store.runFormat()
     else store.run(tool.id)
 }
 function openFull() {
-    if (!store.busy) store.openFull(selected.value?.id)
+    if (!store.busy) isCompare.value ? store.openCompare() : store.openFull(selected.value?.id)
 }
 async function moveSelection(delta) {
     if (!filtered.value.length) return
@@ -113,7 +120,7 @@ onMounted(async () => { await nextTick(); searchInput.value?.focus() })
     <div class="quick-tools-backdrop" @pointerdown.self="store.close()">
         <section class="quick-tools" ref="dialog" tabindex="-1" role="dialog" aria-modal="true" aria-label="Quick tools" @keydown.stop="keydown">
             <header>
-                <div><h1>Quick tools</h1><span>{{ scope }} · changes apply immediately</span></div>
+                <div><h1>Quick tools</h1><span>{{ scope }} · {{ isCompare ? 'open a comparison' : 'changes apply immediately' }}</span></div>
                 <button type="button" class="dismiss" aria-label="Close quick tools" @click="store.close()">Esc</button>
             </header>
             <input
@@ -155,7 +162,7 @@ onMounted(async () => { await nextTick(); searchInput.value?.focus() })
                 <p v-else-if="store.busy" class="progress" role="status"><span class="spinner" aria-hidden="true"></span>Applying… Esc to cancel</p>
                 <template v-else><p>{{ selected?.description || 'Choose a text transformation.' }}</p><small>{{ defaultHint }}</small></template>
             </div>
-            <footer><span>↑↓ choose · Enter apply · Esc cancel</span><button type="button" :disabled="store.busy" @click="openFull">Open full tools</button></footer>
+            <footer><span>↑↓ choose · Enter {{ isCompare ? 'open' : 'apply' }} · Esc cancel</span><button type="button" :disabled="store.busy" @click="openFull">{{ isCompare ? 'Open Compare' : 'Open full tools' }}</button></footer>
         </section>
     </div>
 </template>

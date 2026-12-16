@@ -50,6 +50,7 @@ import { tools } from '../tools/registry.js'
 import { useToolsStore } from '../stores/tools-store.js'
 import { useQuickToolsStore } from '../stores/quick-tools-store.js'
 import { quickTools } from '../tools/quick-actions.js'
+import { useCompareStore } from '../stores/compare-store.js'
 
 
 const cursorPreviousBlock = markModeMoveCommand(gotoPreviousBlock, selectPreviousBlock)
@@ -260,11 +261,13 @@ const HEYNOTE_COMMANDS = {
 }
 
 HEYNOTE_COMMANDS.openDeveloperTools = cmdLessContext(view => {
+    useCompareStore().close()
     useQuickToolsStore().close()
     useToolsStore().open(view)
     return true
 }, 'Tools', 'Open developer tools…')
 HEYNOTE_COMMANDS.repeatDeveloperTool = cmdLessContext(view => {
+    useCompareStore().close()
     useQuickToolsStore().close()
     const store = useToolsStore()
     store.open(view, store.last?.id || '', !!store.last)
@@ -273,10 +276,25 @@ HEYNOTE_COMMANDS.repeatDeveloperTool = cmdLessContext(view => {
 for (const tool of tools) {
     HEYNOTE_COMMANDS[`tool:${tool.id}`] = cmdLessContext(view => {
         useQuickToolsStore().close()
+        if (tool.id === 'text-diff') {
+            useToolsStore().close()
+            useHeynoteStore().closeDialog()
+            useCompareStore().open(view)
+            return true
+        }
+        useCompareStore().close()
         useToolsStore().open(view, tool.id)
         return true
     }, `Tools / ${tool.category}`, tool.name)
 }
+
+HEYNOTE_COMMANDS.openCompare = cmdLessContext(view => {
+    useQuickToolsStore().close()
+    useToolsStore().close()
+    useHeynoteStore().closeDialog()
+    useCompareStore().open(view)
+    return true
+}, 'Tools', 'Compare files / text / JSON…')
 
 HEYNOTE_COMMANDS.openQuickTools = cmdLessContext(view => {
     useQuickToolsStore().open(view)

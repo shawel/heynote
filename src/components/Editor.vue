@@ -4,6 +4,7 @@
     import { mapActions, mapState, mapWritableState, mapStores } from 'pinia'
     import { useHeynoteStore } from "../stores/heynote-store.js"
     import { useEditorCacheStore } from "../stores/editor-cache"
+    import { useCompareStore } from '../stores/compare-store.js'
     import { REDO_EVENT, WINDOW_CLOSE_EVENT, DELETE_BLOCK_EVENT, UNDO_EVENT, SELECT_ALL_EVENT } from '@/src/common/constants';
 
 
@@ -41,6 +42,10 @@
             window.heynote.mainProcess.on(WINDOW_CLOSE_EVENT, this.onWindowClose)
 
             this.onUndo = () => {
+                if (useCompareStore().visible) {
+                    window.dispatchEvent(new CustomEvent('heynote:compare-edit', { detail: 'undo' }))
+                    return
+                }
                 if (document.activeElement?.matches('input, textarea')) {
                     document.execCommand('undo')
                     return
@@ -52,6 +57,10 @@
             window.heynote.mainProcess.on(UNDO_EVENT, this.onUndo)
 
             this.onRedo = () => {
+                if (useCompareStore().visible) {
+                    window.dispatchEvent(new CustomEvent('heynote:compare-edit', { detail: 'redo' }))
+                    return
+                }
                 if (document.activeElement?.matches('input, textarea')) {
                     document.execCommand('redo')
                     return
@@ -63,6 +72,7 @@
             window.heynote.mainProcess.on(REDO_EVENT, this.onRedo)
             
             this.onDeleteBlock = () => {
+                if (useCompareStore().visible) return
                 if (this.editor) {
                     toRaw(this.editor).deleteActiveBlock()
                 }
@@ -70,6 +80,10 @@
             window.heynote.mainProcess.on(DELETE_BLOCK_EVENT, this.onDeleteBlock)
 
             this.onSelectAll = () => {
+                if (useCompareStore().visible) {
+                    window.dispatchEvent(new CustomEvent('heynote:compare-edit', { detail: 'selectAll' }))
+                    return
+                }
                 const activeEl = document.activeElement
                 if (activeEl?.matches('input, textarea')) {
                     // if the active element is an input, select all text in it

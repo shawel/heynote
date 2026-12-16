@@ -1,5 +1,5 @@
 <script>
-    import { toRaw } from 'vue'
+    import { toRaw, defineAsyncComponent } from 'vue'
     import { mapState, mapActions } from 'pinia'
     import { runScopeHandlers } from "@codemirror/view"
 
@@ -27,6 +27,7 @@
     import { useToolsStore } from '../stores/tools-store.js'
     import QuickTools from './tools/QuickTools.vue'
     import { useQuickToolsStore } from '../stores/quick-tools-store.js'
+    import { useCompareStore } from '../stores/compare-store.js'
 
     export default {
         components: {
@@ -43,6 +44,7 @@
             LeftPanel,
             DeveloperTools,
             QuickTools,
+            CompareWorkspace: defineAsyncComponent(() => import('./compare/CompareWorkspace.vue')),
         },
 
         data() {
@@ -57,14 +59,17 @@
             window.addEventListener("keydown", this.onGlobalKeydown)
             
             window.heynote.mainProcess.on(OPEN_SETTINGS_EVENT, () => {
+                if (this.compareStore.visible) return
                 this.showSettings = true
             })
 
             window.heynote.mainProcess.on(MOVE_BLOCK_EVENT, (path) => {
+                if (this.compareStore.visible) return
                 this.openMoveToBufferSelector()
             })
 
             window.heynote.mainProcess.on(CHANGE_BUFFER_EVENT, () => {
+                if (this.compareStore.visible) return
                 this.openBufferSelector()
             })
 
@@ -113,6 +118,7 @@
 
         beforeUnmount() {
             this.quickToolsStore.close()
+            this.compareStore.close()
             window.removeEventListener("keydown", this.onGlobalKeydown)
             this.settingsStore.tearDown()
         },
@@ -128,6 +134,7 @@
             showDrawImageModal(value) { this.dialogWatcher(value) },
             'toolsStore.visible'(value) { this.dialogWatcher(value) },
             'quickToolsStore.visible'(value) { this.dialogWatcher(value) },
+            'compareStore.visible'(value) { this.dialogWatcher(value) },
 
             currentBufferPath() {
                 this.quickToolsStore.close()
@@ -143,6 +150,7 @@
             ...mapStores(useSettingsStore, useEditorCacheStore, useHeynoteStore),
             toolsStore() { return useToolsStore() },
             quickToolsStore() { return useQuickToolsStore() },
+            compareStore() { return useCompareStore() },
             ...mapState(useHeynoteStore, [
                 "currentBufferPath",
                 "currentBufferName",
@@ -163,7 +171,7 @@
             ]),
 
             dialogVisible() {
-                return this.showLanguageSelector || this.showBufferSelector || this.showCreateBuffer || this.showEditBuffer || this.showMoveToBufferSelector || this.showCommandPalette || this.showDrawImageModal || this.showSettings || this.toolsStore.visible || this.quickToolsStore.visible
+                return this.showLanguageSelector || this.showBufferSelector || this.showCreateBuffer || this.showEditBuffer || this.showMoveToBufferSelector || this.showCommandPalette || this.showDrawImageModal || this.showSettings || this.toolsStore.visible || this.quickToolsStore.visible || this.compareStore.visible
             },
 
             editorInert() {
@@ -220,7 +228,7 @@
             },
 
             onGlobalKeydown(event) {
-                if (this.showSettings || this.toolsStore.visible || this.quickToolsStore.visible || event.defaultPrevented) {
+                if (this.showSettings || this.toolsStore.visible || this.quickToolsStore.visible || this.compareStore.visible || event.defaultPrevented) {
                     return
                 }
 
@@ -380,6 +388,7 @@
             <ErrorMessages />
             <DeveloperTools v-if="toolsStore.visible" @close="toolsStore.close()" />
             <QuickTools v-if="quickToolsStore.visible" />
+            <CompareWorkspace v-if="compareStore.visible" />
         </div>
     </div>
 </template>

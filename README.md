@@ -44,10 +44,13 @@ Available for Mac, Windows, and Linux.
 -   Spellchecking
 -   Quick tools: select text, press Cmd/Ctrl+B, choose a transformation, and apply it immediately with Enter; Cmd/Ctrl+Shift+B repeats it
 -   Developer tools: text transformations, encoders, data converters, generators, inspectors and previews through the command palette
+-   Compare workspace: compare pasted text, files, or note selections with code highlighting, split/unified views, and structural JSON changes
 
 See the [Quick tools guide](docs/testing-quick-tools.md) for inline transformations and the [Developer Tools testing guide](docs/testing-developer-tools.md) for the full panel, sample inputs, expected results, and manual acceptance checklists.
 
 JWT signing and verification are covered in the [JWT tools guide](docs/testing-jwt-tools.md), including supported algorithms, key formats, and signature versus claim validation.
+
+Open **Cmd/Ctrl+B → Compare** for text, code, and JSON comparisons. The [Compare testing guide](docs/testing-compare.md) includes sample files, expected differences, keyboard checks, and source-preservation checks.
 
 To build a personal macOS installer labeled **My Local**, run `npm run build:mac:local`. See [building and installing the local DMG](docs/building-my-local-mac.md) for prerequisites and replacement steps.
 

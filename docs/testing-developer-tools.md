@@ -27,6 +27,7 @@ There are **144 tools** in the full panel. You can paste a Tool ID from a table 
 - [JSON, YAML, CSV, markup, code, dates, colors and structured conversions](testing-tools-data.md)
 - [JWT, regex, diff, previews, cron, QR, images and certificates](testing-tools-inspect.md)
 - [JWT signing, verification, claims, and key handling](testing-jwt-tools.md)
+- [Compare workspace: files, code, structural JSON, merging, and patches](testing-compare.md)
 
 Use the following checklist for the shared editor workflow. Record failures with the tool name, input, options, operating system, and actual versus expected output. Use disposable sample data in reports.
 
